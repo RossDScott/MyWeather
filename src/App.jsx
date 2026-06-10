@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchWeatherData, reverseGeocode, getDistanceKm } from './utils/api';
-import { getWalkForecast, getWalkMinutely, getTodayCombined, getWeekExtremes, getWeekTemps, getCurrentWeatherCode, isCurrentlyNight } from './utils/dataHelpers';
+import { getWalksForecast, getTodayCombined, getWeekExtremes, getWeekTemps, getCurrentWeatherCode, isCurrentlyNight } from './utils/dataHelpers';
 import { codeToType, BG_GRADIENTS, EFFECT_LAYERS, getCardTint } from './utils/weatherCodes';
 import { loadLocations, saveLocations, loadActiveId, saveActiveId, loadWeatherCache, saveWeatherCache, clearWeatherCache } from './utils/locations';
 import { loadConfig } from './utils/config';
@@ -48,6 +48,13 @@ export default function App() {
   });
   const [page, setPage] = useState(0);
   const touchRef = useRef({ startX: 0, startY: 0, inScroller: false });
+
+  // Minute tick so time-based visibility (walk end, 6pm switchover) updates without interaction
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(id);
+  }, []);
 
   const activeLocation = useMemo(() => {
     if (activeId === CURRENT_LOCATION_ID && currentGpsLocation) return currentGpsLocation;
@@ -169,8 +176,7 @@ export default function App() {
     }
   }, [page]);
 
-  const walk = useMemo(() => data ? getWalkForecast(data, config.walkStartHour) : null, [data, config.walkStartHour]);
-  const walkMinutely = useMemo(() => data ? getWalkMinutely(data, config.walkStartHour) : [], [data, config.walkStartHour]);
+  const walkData = useMemo(() => data ? getWalksForecast(data, config.walks, now) : null, [data, config.walks, now]);
   const todaySlots = useMemo(() => data ? getTodayCombined(data) : [], [data]);
   const weekExtremes = useMemo(() => data ? getWeekExtremes(data) : null, [data]);
   const weekTemps = useMemo(() => data ? getWeekTemps(data) : [], [data]);
@@ -254,7 +260,7 @@ export default function App() {
           {page === 0 && (
             <>
               <div style={getCardTint(weatherType, 0)}>
-                <DogWalkCard walk={walk} walkMinutely={walkMinutely} />
+                <DogWalkCard walkData={walkData} />
               </div>
               <div style={getCardTint(weatherType, 1)}>
                 <TodayCard slots={todaySlots} daily={weekTemps[0]} />
