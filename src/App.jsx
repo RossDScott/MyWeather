@@ -185,7 +185,9 @@ export default function App() {
 
   const currentWeatherCode = useMemo(() => data ? getCurrentWeatherCode(data) : null, [data]);
   const night = useMemo(() => data ? isCurrentlyNight(data) : false, [data]);
-  const baseWeatherType = codeToType(currentWeatherCode);
+  const baseWeatherType = config.backgroundOverride !== 'default'
+    ? config.backgroundOverride
+    : codeToType(currentWeatherCode);
   const weatherType = night && EFFECT_LAYERS[`${baseWeatherType}-night`] ? `${baseWeatherType}-night` : baseWeatherType;
   const effectLayers = EFFECT_LAYERS[weatherType] || ['clouds'];
 

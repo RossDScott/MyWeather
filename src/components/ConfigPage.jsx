@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { saveConfig } from '../utils/config';
+import { BACKGROUND_CHOICES } from '../utils/weatherCodes';
 import styles from './ConfigPage.module.css';
 
 // "HH:MM" options in 15-min steps, 6am–10pm
@@ -17,6 +18,7 @@ function formatTime12(t) {
 
 export default function ConfigPage({ config, onConfigChange, onClose }) {
   const [walks, setWalks] = useState(config.walks);
+  const [backgroundOverride, setBackgroundOverride] = useState(config.backgroundOverride);
 
   const handleWalkChange = (walkIdx, field, value) => {
     const next = walks.map((w, i) => (i === walkIdx ? { ...w, [field]: value } : w));
@@ -27,6 +29,14 @@ export default function ConfigPage({ config, onConfigChange, onClose }) {
     }
     setWalks(next);
     const nextConfig = { ...config, walks: next };
+    saveConfig(nextConfig);
+    onConfigChange(nextConfig);
+  };
+
+  const handleBackgroundChange = (e) => {
+    const value = e.target.value;
+    setBackgroundOverride(value);
+    const nextConfig = { ...config, backgroundOverride: value };
     saveConfig(nextConfig);
     onConfigChange(nextConfig);
   };
@@ -69,6 +79,23 @@ export default function ConfigPage({ config, onConfigChange, onClose }) {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className={styles.section}>
+        <p className={styles.sectionLabel}>Appearance</p>
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>Background</span>
+          <select
+            className={styles.select}
+            value={backgroundOverride}
+            onChange={handleBackgroundChange}
+          >
+            <option value="default">Default</option>
+            {BACKGROUND_CHOICES.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );
