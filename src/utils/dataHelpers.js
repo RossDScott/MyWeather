@@ -27,44 +27,29 @@ export function isCurrentlyNight(data) {
   return isNightTime(nowStr, data);
 }
 
-function formatHour12(h) {
-  if (h === 0) return '12am';
-  if (h === 12) return '12pm';
-  if (h > 12) return `${h - 12}pm`;
-  return `${h}am`;
+const timeToMinutes = (t) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
+function formatTime12(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return m === 0 ? `${h12}` : `${h12}:${pad2(m)}`;
 }
 
-export function getWalkForecast(data, walkStartHour = 12) {
-  if (!data?.hourly) return null;
-  const now = new Date();
-  const targetDate = new Date(now);
-  targetDate.setHours(walkStartHour, 0, 0, 0);
-  if (now.getHours() >= walkStartHour) return null;
-  const targetStr = localDateHourStr(targetDate);
-  const idx = data.hourly.time.findIndex((t) => t.startsWith(targetStr));
-  if (idx === -1) return null;
-  const weatherCode = data.hourly.weather_code[idx];
-  return {
-    label: 'Today',
-    temp: Math.round(data.hourly.temperature_2m[idx]),
-    rainChance: data.hourly.precipitation_probability[idx],
-    wind: Math.round(data.hourly.wind_speed_10m[idx]),
-    weather: getWeather(weatherCode, isNightTime(data.hourly.time[idx], data)),
-    time: `${formatHour12(walkStartHour)}\u2013${formatHour12(walkStartHour + 1)}`,
-  };
+function formatTimeRange(startMin, endMin) {
+  const suffix = (min) => (min < 720 ? 'am' : 'pm');
+  const startSuffix = suffix(startMin) === suffix(endMin) ? '' : suffix(startMin);
+  return `${formatTime12(startMin)}${startSuffix}\u2013${formatTime12(endMin)}${suffix(endMin)}`;
 }
 
-export function getWalkMinutely(data, walkStartHour = 12) {
+function getWalkMinutelySlots(data, dateStr, startMin, endMin) {
   if (!data?.minutely_15) return [];
-  const now = new Date();
-  if (now.getHours() >= walkStartHour) return [];
-  const dateStr = localDateStr(now);
   const slots = [];
-  for (let m = 0; m < 5; m++) {
-    const minutes = m * 15;
-    const hour = walkStartHour + Math.floor(minutes / 60);
-    const min = minutes % 60;
-    const timeStr = `${dateStr}T${pad2(hour)}:${pad2(min)}`;
+  for (let m = startMin; m <= endMin; m += 15) {
+    const timeStr = `${dateStr}T${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
     const idx = data.minutely_15.time.findIndex((t) => t === timeStr);
     if (idx === -1) continue;
     slots.push({
@@ -78,6 +63,70 @@ export function getWalkMinutely(data, walkStartHour = 12) {
     });
   }
   return slots;
+}
+
+// Hourly fallback for a walk's summary when minutely data is missing
+function getWalkHourlySummary(data, dateStr, startMin) {
+  if (!data?.hourly) return null;
+  const targetStr = `${dateStr}T${pad2(Math.floor(startMin / 60))}`;
+  const idx = data.hourly.time.findIndex((t) => t.startsWith(targetStr));
+  if (idx === -1) return null;
+  return {
+    temp: Math.round(data.hourly.temperature_2m[idx]),
+    rainChance: data.hourly.precipitation_probability[idx],
+    wind: Math.round(data.hourly.wind_speed_10m[idx]),
+    weather: getWeather(data.hourly.weather_code[idx], isNightTime(data.hourly.time[idx], data)),
+  };
+}
+
+const TOMORROW_SWITCH_HOUR = 18; // show tomorrow's walks from 6pm
+
+export function getWalksForecast(data, walks, now = new Date()) {
+  if (!data?.hourly || !Array.isArray(walks)) return null;
+
+  const validWalks = walks
+    .map((w) => ({ startMin: timeToMinutes(w.start), endMin: timeToMinutes(w.end) }))
+    .filter((w) => w.endMin > w.startMin);
+  if (validWalks.length === 0) return null;
+
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const remainingToday = validWalks.filter((w) => w.endMin > nowMin);
+
+  let label, targetWalks;
+  const targetDate = new Date(now);
+  if (remainingToday.length > 0) {
+    label = 'Today';
+    targetWalks = remainingToday;
+  } else if (now.getHours() >= TOMORROW_SWITCH_HOUR) {
+    label = 'Tomorrow';
+    targetWalks = validWalks;
+    targetDate.setDate(targetDate.getDate() + 1);
+  } else {
+    return null;
+  }
+
+  const dateStr = localDateStr(targetDate);
+  const rows = [];
+  for (const w of targetWalks) {
+    const minutely = getWalkMinutelySlots(data, dateStr, w.startMin, w.endMin);
+    const summary = minutely.length > 0
+      ? {
+          temp: minutely[0].temp,
+          rainChance: Math.max(...minutely.map((s) => s.rainChance)),
+          wind: Math.max(...minutely.map((s) => s.wind)),
+          weather: minutely[0].weather,
+        }
+      : getWalkHourlySummary(data, dateStr, w.startMin);
+    if (!summary) continue;
+    rows.push({
+      timeLabel: formatTimeRange(w.startMin, w.endMin),
+      ...summary,
+      minutely,
+    });
+  }
+
+  if (rows.length === 0) return null;
+  return { label, walks: rows };
 }
 
 export function getWeekExtremes(data) {

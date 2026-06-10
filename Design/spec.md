@@ -6,7 +6,7 @@ A personal weather PWA built with React, designed for mobile-first single-column
 
 The app answers three daily questions:
 
-1. What will it be like when I take Oslo (my dog) for a walk around 12pm?
+1. What will it be like when I take Oslo (my dog) for his walks (8–8:30am and 12–1pm)?
 2. Will wind exceed 50 km/h in the coming days — when?
 3. What are the min/max temperatures over the next week?
 
@@ -156,19 +156,25 @@ A single row:
 
 ### Page 1: Now
 
-#### 1a. Dog Walk Card
+#### 1a. Dog Walks Card
 
-**Section title**: `🐕 {Today|Tomorrow} · 11am-1pm`
+**Section title**: `🐕 Dog Walks · {Today|Tomorrow}`
 
-The title dynamically shows "Today" if current time is before 2pm, "Tomorrow" if after.
+One card containing a row per configured walk (two walks; defaults 8:00–8:30am and 12–1pm). Walk start/end times are editable in Settings in 15-minute steps (6am–10pm).
 
-**Card contents** — single compact row:
-- **Left side**: Weather icon (32px) + temperature (28px, bold) + condition label (13px, muted)
+**Visibility**:
+- Each walk row is shown until its **end time** passes (so it stays visible mid-walk), then disappears.
+- After the last walk of the day ends, the whole card is hidden.
+- From **6pm**, the card reappears showing **tomorrow's** walks (all rows, label "Tomorrow") — unless a today walk is still upcoming/in progress, in which case "Today" still wins.
+
+**Each row** (divider between rows):
+- **Left side**: Weather icon (32px) + time range (11px, muted, e.g. "8–8:30am") above temperature (28px, bold) + condition label (13px, muted)
 - **Right side**: Two stat columns:
   - **Rain**: label "RAIN" (11px uppercase) + percentage value (16px bold, blue if >50%)
   - **Wind**: label "WIND" (11px uppercase) + value with "km/h" suffix (16px bold, red if >=50)
+- Tapping a row expands a 15-minute breakdown strip beneath it (same columns as the "Now" strip); one row expanded at a time.
 
-**Data source**: Hourly forecast for the 12pm slot (indices 11am, 12pm, 1pm). Temperature from 12pm. Rain chance is the max across the 3-hour window. Wind from 12pm.
+**Data source**: 15-minute forecast slots from the walk's start to end inclusive (e.g. 8:00, 8:15, 8:30). Temperature and icon from the first slot; rain chance and wind are the max across the window. Falls back to the hourly value at the walk's start hour if 15-minute data is unavailable.
 
 #### 1b. Now (15-Minute Forecast)
 

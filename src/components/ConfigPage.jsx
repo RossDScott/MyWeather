@@ -2,24 +2,33 @@ import { useState } from 'react';
 import { saveConfig } from '../utils/config';
 import styles from './ConfigPage.module.css';
 
-const HOUR_OPTIONS = Array.from({ length: 16 }, (_, i) => i + 6); // 6am–9pm
+// "HH:MM" options in 15-min steps, 6am–10pm
+const TIME_OPTIONS = Array.from({ length: 65 }, (_, i) => {
+  const m = 6 * 60 + i * 15;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+});
 
-function formatHour12(h) {
-  if (h === 0) return '12am';
-  if (h === 12) return '12pm';
-  if (h > 12) return `${h - 12}pm`;
-  return `${h}am`;
+function formatTime12(t) {
+  const [h, m] = t.split(':').map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const suffix = h < 12 ? 'am' : 'pm';
+  return m === 0 ? `${h12}${suffix}` : `${h12}:${String(m).padStart(2, '0')}${suffix}`;
 }
 
 export default function ConfigPage({ config, onConfigChange, onClose }) {
-  const [walkStartHour, setWalkStartHour] = useState(config.walkStartHour);
+  const [walks, setWalks] = useState(config.walks);
 
-  const handleWalkHourChange = (e) => {
-    const hour = Number(e.target.value);
-    setWalkStartHour(hour);
-    const next = { ...config, walkStartHour: hour };
-    saveConfig(next);
-    onConfigChange(next);
+  const handleWalkChange = (walkIdx, field, value) => {
+    const next = walks.map((w, i) => (i === walkIdx ? { ...w, [field]: value } : w));
+    // Keep end after start: bump end to start + 30 min when start catches up
+    if (field === 'start' && next[walkIdx].end <= value) {
+      const optIdx = TIME_OPTIONS.indexOf(value);
+      next[walkIdx].end = TIME_OPTIONS[Math.min(optIdx + 2, TIME_OPTIONS.length - 1)];
+    }
+    setWalks(next);
+    const nextConfig = { ...config, walks: next };
+    saveConfig(nextConfig);
+    onConfigChange(nextConfig);
   };
 
   return (
@@ -31,18 +40,35 @@ export default function ConfigPage({ config, onConfigChange, onClose }) {
 
       <div className={styles.section}>
         <p className={styles.sectionLabel}>Walk Forecast</p>
-        <div className={styles.row}>
-          <span className={styles.rowLabel}>Start time</span>
-          <select
-            className={styles.select}
-            value={walkStartHour}
-            onChange={handleWalkHourChange}
-          >
-            {HOUR_OPTIONS.map((h) => (
-              <option key={h} value={h}>{formatHour12(h)}</option>
-            ))}
-          </select>
-        </div>
+        {walks.map((walk, i) => (
+          <div key={i}>
+            <p className={styles.walkGroup}>Walk {i + 1}</p>
+            <div className={styles.row}>
+              <span className={styles.rowLabel}>Start time</span>
+              <select
+                className={styles.select}
+                value={walk.start}
+                onChange={(e) => handleWalkChange(i, 'start', e.target.value)}
+              >
+                {TIME_OPTIONS.slice(0, -1).map((t) => (
+                  <option key={t} value={t}>{formatTime12(t)}</option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.row}>
+              <span className={styles.rowLabel}>End time</span>
+              <select
+                className={styles.select}
+                value={walk.end}
+                onChange={(e) => handleWalkChange(i, 'end', e.target.value)}
+              >
+                {TIME_OPTIONS.filter((t) => t > walk.start).map((t) => (
+                  <option key={t} value={t}>{formatTime12(t)}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
