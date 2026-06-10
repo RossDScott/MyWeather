@@ -52,6 +52,17 @@ export function codeToType(code) {
   return 'rainy';
 }
 
+export const BACKGROUND_CHOICES = [
+  { value: 'clear',         label: 'Clear' },
+  { value: 'mostly-clear',  label: 'Mostly clear' },
+  { value: 'partly-cloudy', label: 'Partly cloudy' },
+  { value: 'overcast',      label: 'Overcast' },
+  { value: 'foggy',         label: 'Foggy' },
+  { value: 'rainy',         label: 'Rainy' },
+  { value: 'snowy',         label: 'Snowy' },
+  { value: 'stormy',        label: 'Stormy' },
+];
+
 export const EFFECT_LAYERS = {
   'clear':              ['sunny'],
   'mostly-clear':       ['sunny', 'clouds-light'],

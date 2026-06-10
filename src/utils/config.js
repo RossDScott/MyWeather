@@ -5,6 +5,7 @@ const DEFAULTS = {
     { start: '08:00', end: '08:30' },
     { start: '12:00', end: '13:00' },
   ],
+  backgroundOverride: 'default',
 };
 
 const TIME_RE = /^\d{2}:\d{2}$/;
