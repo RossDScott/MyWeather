@@ -283,6 +283,22 @@ export function getCurrentWeatherCode(data) {
   return data?.daily?.weather_code?.[0] ?? null;
 }
 
+export function getCurrentWindSpeed(data) {
+  const now = new Date();
+  if (data?.minutely_15) {
+    const nowM = Math.floor(now.getMinutes() / 15) * 15;
+    const nowStr = `${localDateStr(now)}T${pad2(now.getHours())}:${pad2(nowM)}`;
+    const idx = data.minutely_15.time.findIndex((t) => t === nowStr);
+    if (idx !== -1) return data.minutely_15.wind_speed_10m[idx];
+  }
+  if (data?.hourly) {
+    const hourStr = `${localDateStr(now)}T${pad2(now.getHours())}:00`;
+    const idx = data.hourly.time.findIndex((t) => t === hourStr);
+    if (idx !== -1) return data.hourly.wind_speed_10m[idx];
+  }
+  return 0;
+}
+
 export function getHourlyDetail(data, dayIndex) {
   if (!data?.hourly || dayIndex == null) return [];
   const dayStr = data.daily.time[dayIndex];

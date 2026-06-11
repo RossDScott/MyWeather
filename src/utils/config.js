@@ -6,7 +6,23 @@ const DEFAULTS = {
     { start: '12:00', end: '13:00' },
   ],
   backgroundOverride: 'default',
+  animationIntensity: 'normal',
+  windStrength: 'normal',
 };
+
+export const INTENSITY_CHOICES = [
+  { value: 'off', label: 'Off' },
+  { value: 'light', label: 'Light' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'heavy', label: 'Heavy' },
+];
+
+export const WIND_CHOICES = [
+  { value: 'off', label: 'Off' },
+  { value: 'gentle', label: 'Gentle' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'blustery', label: 'Blustery' },
+];
 
 const TIME_RE = /^\d{2}:\d{2}$/;
 
@@ -34,6 +50,8 @@ export function loadConfig() {
         delete parsed.walkStartHour;
       }
       if (!isValidWalks(parsed.walks)) delete parsed.walks;
+      if (!INTENSITY_CHOICES.some((c) => c.value === parsed.animationIntensity)) delete parsed.animationIntensity;
+      if (!WIND_CHOICES.some((c) => c.value === parsed.windStrength)) delete parsed.windStrength;
       return { ...DEFAULTS, ...parsed };
     }
   } catch { /* ignore */ }

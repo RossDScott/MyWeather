@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchWeatherData, reverseGeocode, getDistanceKm } from './utils/api';
-import { getWalksForecast, getTodayCombined, getWeekExtremes, getWeekTemps, getCurrentWeatherCode, isCurrentlyNight } from './utils/dataHelpers';
+import { getWalksForecast, getTodayCombined, getWeekExtremes, getWeekTemps, getCurrentWeatherCode, getCurrentWindSpeed, isCurrentlyNight } from './utils/dataHelpers';
 import { codeToType, BG_GRADIENTS, EFFECT_LAYERS, getCardTint } from './utils/weatherCodes';
 import { loadLocations, saveLocations, loadActiveId, saveActiveId, loadWeatherCache, saveWeatherCache, clearWeatherCache } from './utils/locations';
 import { loadConfig } from './utils/config';
@@ -184,6 +184,7 @@ export default function App() {
   const absMax = useMemo(() => weekTemps.length ? Math.max(...weekTemps.map((d) => d.max)) : 20, [weekTemps]);
 
   const currentWeatherCode = useMemo(() => data ? getCurrentWeatherCode(data) : null, [data]);
+  const currentWindKmh = useMemo(() => data ? getCurrentWindSpeed(data) : 0, [data, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const night = useMemo(() => data ? isCurrentlyNight(data) : false, [data]);
   const baseWeatherType = config.backgroundOverride !== 'default'
     ? config.backgroundOverride
@@ -244,7 +245,12 @@ export default function App() {
       className={styles.shell}
       style={{ background: BG_GRADIENTS[weatherType] || BG_GRADIENTS.overcast }}
     >
-      <WeatherBackground effectLayers={effectLayers} />
+      <WeatherBackground
+        effectLayers={effectLayers}
+        intensity={config.animationIntensity}
+        windStrength={config.windStrength}
+        windKmh={currentWindKmh}
+      />
       <div
         className={styles.container}
         onTouchStart={handleTouchStart}
