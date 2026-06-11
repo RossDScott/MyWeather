@@ -88,3 +88,24 @@
   background: #1a2535;
   color: #fff;
 }
+
+.advancedToggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chevron {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+}

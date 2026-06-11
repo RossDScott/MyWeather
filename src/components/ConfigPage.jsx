@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { saveConfig } from '../utils/config';
+import { saveConfig, INTENSITY_CHOICES, WIND_CHOICES } from '../utils/config';
 import { BACKGROUND_CHOICES } from '../utils/weatherCodes';
 import styles from './ConfigPage.module.css';
 
@@ -19,6 +19,9 @@ function formatTime12(t) {
 export default function ConfigPage({ config, onConfigChange, onClose }) {
   const [walks, setWalks] = useState(config.walks);
   const [backgroundOverride, setBackgroundOverride] = useState(config.backgroundOverride);
+  const [animationIntensity, setAnimationIntensity] = useState(config.animationIntensity);
+  const [windStrength, setWindStrength] = useState(config.windStrength);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const handleWalkChange = (walkIdx, field, value) => {
     const next = walks.map((w, i) => (i === walkIdx ? { ...w, [field]: value } : w));
@@ -37,6 +40,22 @@ export default function ConfigPage({ config, onConfigChange, onClose }) {
     const value = e.target.value;
     setBackgroundOverride(value);
     const nextConfig = { ...config, backgroundOverride: value };
+    saveConfig(nextConfig);
+    onConfigChange(nextConfig);
+  };
+
+  const handleIntensityChange = (e) => {
+    const value = e.target.value;
+    setAnimationIntensity(value);
+    const nextConfig = { ...config, animationIntensity: value };
+    saveConfig(nextConfig);
+    onConfigChange(nextConfig);
+  };
+
+  const handleWindChange = (e) => {
+    const value = e.target.value;
+    setWindStrength(value);
+    const nextConfig = { ...config, windStrength: value };
     saveConfig(nextConfig);
     onConfigChange(nextConfig);
   };
@@ -96,6 +115,43 @@ export default function ConfigPage({ config, onConfigChange, onClose }) {
             ))}
           </select>
         </div>
+
+        <button
+          className={styles.advancedToggle}
+          onClick={() => setShowAdvanced((s) => !s)}
+        >
+          <span className={styles.rowLabel}>Advanced animations</span>
+          <span className={styles.chevron}>{showAdvanced ? '▾' : '▸'}</span>
+        </button>
+
+        {showAdvanced && (
+          <>
+            <div className={styles.row}>
+              <span className={styles.rowLabel}>Animation intensity</span>
+              <select
+                className={styles.select}
+                value={animationIntensity}
+                onChange={handleIntensityChange}
+              >
+                {INTENSITY_CHOICES.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.row}>
+              <span className={styles.rowLabel}>Wind</span>
+              <select
+                className={styles.select}
+                value={windStrength}
+                onChange={handleWindChange}
+              >
+                {WIND_CHOICES.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
